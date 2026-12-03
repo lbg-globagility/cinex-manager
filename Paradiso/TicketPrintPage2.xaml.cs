@@ -1498,13 +1498,24 @@ namespace Paradiso
 			}
 			else
 			{
-				string strPaymentMode = "CSH";
-				if ((Ticket.PaymentMode & 1) == 1)
-					strPaymentMode = "CSH";
-				else if ((Ticket.PaymentMode & 2) == 2)
-					strPaymentMode = "GC";
-				else if ((Ticket.PaymentMode & 4) == 4)
-					strPaymentMode = "CC";
+				// payment_mode: 1 = cash, 2 = gift certificate, 4 = card, 10 = PayMongo
+				string strPaymentMode;
+				switch (Ticket.PaymentMode)
+				{
+					case 10:
+						strPaymentMode = "PYMGO";
+						break;
+					case 4:
+						strPaymentMode = "CC";
+						break;
+					case 2:
+						strPaymentMode = "GC";
+						break;
+					case 1:
+					default:
+						strPaymentMode = "CSH";
+						break;
+				}
 
                 h1.Add(string.Format("{0} Total", strPaymentMode));
                 h2.Add(string.Format("{0:0.00}", Ticket.PatronPrice));

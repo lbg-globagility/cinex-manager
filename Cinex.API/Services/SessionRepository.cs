@@ -15,7 +15,7 @@ namespace Cinex.API.Services
         {
             var s = new Session();
             s.Id = sessionId;
-            s.PaymentMode = 1;
+            s.PaymentMode = 10;
             s.CashAmount = amount;
             s.GiftCertificateAmount = 0;
             s.CreditAmount = 0;
