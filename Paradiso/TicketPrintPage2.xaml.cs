@@ -383,6 +383,21 @@ namespace Paradiso
                                    }).ToList();
                     }
 
+                    //web payment (WP) tickets can only be printed once
+                    if (so.isPromptNotFound && tickets.Count > 0)
+                    {
+                        var printedWebPaymentTicketIds = GetPrintedWebPaymentTicketIds(context, tickets.Select(t => t.ticketid));
+                        if (printedWebPaymentTicketIds.Count > 0)
+                        {
+                            tickets = tickets.Where(t => !printedWebPaymentTicketIds.Contains(t.ticketid)).ToList();
+                            if (tickets.Count == 0)
+                            {
+                                e.Result = TicketAlreadyPrintedMessage;
+                                return;
+                            }
+                        }
+                    }
+
                     worker1.ReportProgress(50);
 
                     //show all tickets in initial search
@@ -1202,6 +1217,15 @@ namespace Paradiso
                 return;
             }
 
+            var selectedORNumbers = TicketList.Tickets.Where(x => x.IsSelected).Select(x => x.ORNumber).ToList();
+            if (HasPrintedWebPaymentTicket(selectedORNumbers))
+            {
+                MessageWindow messageWindow = new MessageWindow();
+                messageWindow.MessageText.Text = TicketAlreadyPrintedMessage;
+                messageWindow.ShowDialog();
+                return;
+            }
+
             bool? _print = false;
             string _printerName = string.Empty;
             PrintDialog _printDialog = new PrintDialog();
@@ -1231,54 +1255,64 @@ namespace Paradiso
 
             if (_print == true)
             {
-                foreach (var t in TicketList.Tickets)
+                var printedORNumbers = new List<string>();
+                try
                 {
-                    if (t.IsSelected)
+                    foreach (var t in TicketList.Tickets)
                     {
-                        this.PrintTicket(t.ORNumber); //redundant but required
-
-
-                        if (Ticket.ORNumber == string.Empty)
+                        if (t.IsSelected)
                         {
-                            MessageWindow messageWindow = new MessageWindow();
-                            messageWindow.MessageText.Text = $"{OfficialReceiptShortCaptionText} Number is invalid.";
-                            messageWindow.ShowDialog();
-                            return;
-                        }
+                            this.PrintTicket(t.ORNumber); //redundant but required
 
-                        if (Ticket.IsVoid)
-                        {
-                            MessageWindow messageWindow = new MessageWindow();
-                            messageWindow.MessageText.Text = $"You cannot reprint an {OfficialReceiptShortCaptionText} Number that is void.";
-                            messageWindow.ShowDialog();
-                            return;
-                        }
 
-                        try
-                        {
-                            if (ParadisoObjectManager.GetInstance().IsRawPrinter)
+                            if (Ticket.ORNumber == string.Empty)
                             {
-                                this.PrintRawTicket(_printerName);
-                            }
-                            else
-                            {
-                                _printDialog.PrintVisual(TicketCanvas, Ticket.ORNumber);
+                                MessageWindow messageWindow = new MessageWindow();
+                                messageWindow.MessageText.Text = $"{OfficialReceiptShortCaptionText} Number is invalid.";
+                                messageWindow.ShowDialog();
+                                return;
                             }
 
-                            ParadisoObjectManager.GetInstance().Log("PRINT", "TICKET|REPRINT", string.Format("REPRINT {0}.", Ticket.ORNumber));
-                        }
-                        catch (Exception ex) 
-                        {
-                            MessageWindow messageWindow = new MessageWindow();
-                            if (ex.InnerException != null)
-                                messageWindow.MessageText.Text = ex.InnerException.Message.ToString();
-                            else
-                                messageWindow.MessageText.Text = ex.Message.ToString();
-                            messageWindow.ShowDialog();
-                            return;
-                        }
+                            if (Ticket.IsVoid)
+                            {
+                                MessageWindow messageWindow = new MessageWindow();
+                                messageWindow.MessageText.Text = $"You cannot reprint an {OfficialReceiptShortCaptionText} Number that is void.";
+                                messageWindow.ShowDialog();
+                                return;
+                            }
 
+                            try
+                            {
+                                if (ParadisoObjectManager.GetInstance().IsRawPrinter)
+                                {
+                                    this.PrintRawTicket(_printerName);
+                                }
+                                else
+                                {
+                                    _printDialog.PrintVisual(TicketCanvas, Ticket.ORNumber);
+                                }
+
+                                ParadisoObjectManager.GetInstance().Log("PRINT", "TICKET|REPRINT", string.Format("REPRINT {0}.", Ticket.ORNumber));
+                                printedORNumbers.Add(Ticket.ORNumber);
+                            }
+                            catch (Exception ex) 
+                            {
+                                MessageWindow messageWindow = new MessageWindow();
+                                if (ex.InnerException != null)
+                                    messageWindow.MessageText.Text = ex.InnerException.Message.ToString();
+                                else
+                                    messageWindow.MessageText.Text = ex.Message.ToString();
+                                messageWindow.ShowDialog();
+                                return;
+                            }
+
+                        }
                     }
+                }
+                finally
+                {
+                    //flag whatever got printed, even if a later ticket failed
+                    MarkTicketsAsPrinted(printedORNumbers);
                 }
 
                 this.Search(ORNumberInput.Text.Trim(), false, "Successfully printed ticket(s).");
@@ -1503,7 +1537,7 @@ namespace Paradiso
 				switch (Ticket.PaymentMode)
 				{
 					case 10:
-						strPaymentMode = "PYMGO";
+						strPaymentMode = "WP";
 						break;
 					case 4:
 						strPaymentMode = "CC";
@@ -1786,6 +1820,66 @@ namespace Paradiso
             public string successPrompt;
             public int selectedUserKey;
             public bool isSessionOnly;
+        }
+
+        private const int WebPaymentMode = 10;
+        private const string TicketAlreadyPrintedMessage = "Ticket already printed.";
+
+        /// <summary>
+        /// Returns the ids of web payment (payment mode 10) tickets that are already printed.
+        /// </summary>
+        private static HashSet<int> GetPrintedWebPaymentTicketIds(azynemaEntities context, IEnumerable<int> ticketIds)
+        {
+            var ids = ticketIds.Distinct().ToList();
+            if (ids.Count == 0)
+                return new HashSet<int>();
+
+            string sql = string.Format(
+                "SELECT t.id FROM `ticket` t INNER JOIN `session` s ON s.session_id = t.session_id " +
+                "WHERE t.is_printed = 1 AND s.payment_mode = {0} AND t.id IN ({1})",
+                WebPaymentMode, string.Join(",", ids));
+
+            return new HashSet<int>(context.ExecuteStoreQuery<int>(sql).ToList());
+        }
+
+        /// <summary>
+        /// Checks if any of the given OR numbers belongs to a web payment ticket that is already printed.
+        /// </summary>
+        private bool HasPrintedWebPaymentTicket(IEnumerable<string> orNumbers)
+        {
+            var ors = orNumbers.Where(o => !string.IsNullOrEmpty(o)).Distinct().ToList();
+            if (ors.Count == 0)
+                return false;
+
+            using (var context = new azynemaEntities(CommonLibrary.CommonUtility.EntityConnectionString("ParadisoModel")))
+            {
+                var ticketIds = (from mslrs in context.movies_schedule_list_reserved_seat
+                                 where ors.Contains(mslrs.or_number)
+                                 select mslrs.ticket_id).ToList();
+                return GetPrintedWebPaymentTicketIds(context, ticketIds).Count > 0;
+            }
+        }
+
+        /// <summary>
+        /// Flags the tickets of the given OR numbers as printed.
+        /// </summary>
+        private void MarkTicketsAsPrinted(IEnumerable<string> orNumbers)
+        {
+            var ors = orNumbers.Where(o => !string.IsNullOrEmpty(o)).Distinct().ToList();
+            if (ors.Count == 0)
+                return;
+
+            using (var context = new azynemaEntities(CommonLibrary.CommonUtility.EntityConnectionString("ParadisoModel")))
+            {
+                var ticketIds = (from mslrs in context.movies_schedule_list_reserved_seat
+                                 where ors.Contains(mslrs.or_number)
+                                 select mslrs.ticket_id).Distinct().ToList();
+                if (ticketIds.Count == 0)
+                    return;
+
+                context.ExecuteStoreCommand(string.Format(
+                    "UPDATE `ticket` SET is_printed = 1 WHERE id IN ({0})", string.Join(",", ticketIds)));
+            }
         }
 
         private void Search(string _strSearch, bool promptNotFound, string _successPrompt)

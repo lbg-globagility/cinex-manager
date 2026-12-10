@@ -1,0 +1,2 @@
+ALTER TABLE `ticket`
+ADD COLUMN `is_printed` TINYINT(1) NOT NULL DEFAULT 0 AFTER `is_sync`;
