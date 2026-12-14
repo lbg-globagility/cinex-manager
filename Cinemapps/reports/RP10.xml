@@ -70,6 +70,11 @@
           <rd:TypeName>System.String</rd:TypeName>
         </Field>
 
+        <Field Name="payment_mode">
+          <DataField>payment_mode</DataField>
+          <rd:TypeName>System.String</rd:TypeName>
+        </Field>
+
 		<Field Name="GrandTotalSales">
           <DataField>GrandTotalSales</DataField>
           <rd:TypeName>System.Double</rd:TypeName>
@@ -100,10 +105,13 @@
             <Width>71.7pt</Width>
           </TableColumn>
           <TableColumn>
-            <Width>97.6pt</Width>
+            <Width>87.6pt</Width>
           </TableColumn>
           <TableColumn>
-            <Width>136.6pt</Width>
+            <Width>106.6pt</Width>
+          </TableColumn>
+          <TableColumn>
+            <Width>70pt</Width>
           </TableColumn>
           <TableColumn>
             <Width>1in</Width>
@@ -144,7 +152,7 @@
                       <CanGrow>true</CanGrow>
                     </Textbox>
                   </ReportItems>
-                  <ColSpan>6</ColSpan>
+                  <ColSpan>7</ColSpan>
                 </TableCell>
               </TableCells>
             </TableRow>
@@ -173,7 +181,7 @@
                       </Style>
                     </Textbox>
                   </ReportItems>
-                  <ColSpan>6</ColSpan>
+                  <ColSpan>7</ColSpan>
                 </TableCell>
               </TableCells>
             </TableRow>
@@ -200,7 +208,7 @@
                       </Style>
                     </Textbox>
                   </ReportItems>
-                  <ColSpan>6</ColSpan>
+                  <ColSpan>7</ColSpan>
                 </TableCell>
               </TableCells>
             </TableRow>
@@ -230,7 +238,7 @@
                       </Style>
                     </Textbox>
                   </ReportItems>
-                  <ColSpan>6</ColSpan>
+                  <ColSpan>7</ColSpan>
                 </TableCell>
               </TableCells>
             </TableRow>
@@ -297,6 +305,34 @@
                   <ReportItems>
                     <Textbox Name="Textbox5">
                       <Value>Ticket Type</Value>
+                      <Style>
+                        <TextAlign>Center</TextAlign>
+                        <BorderStyle>
+                          <Default>Solid</Default>
+                          <Left>Solid</Left>
+                          <Right>Solid</Right>
+                          <Top>Solid</Top>
+                          <Bottom>Solid</Bottom>
+                        </BorderStyle>
+                        <FontWeight>Bold</FontWeight>
+                        <VerticalAlign>Middle</VerticalAlign>
+                        <BorderColor>
+                          <Default>Lightgrey</Default>
+                          <Left>Lightgrey</Left>
+                          <Right>Lightgrey</Right>
+                          <Top>Lightgrey</Top>
+                          <Bottom>Lightgrey</Bottom>
+                        </BorderColor>
+                        <BorderWidth />
+                        <FontSize>9pt</FontSize>
+                      </Style>
+                    </Textbox>
+                  </ReportItems>
+                </TableCell>
+                <TableCell>
+                  <ReportItems>
+                    <Textbox Name="TextboxPaymentMode">
+                      <Value>Payment Mode</Value>
                       <Style>
                         <TextAlign>Center</TextAlign>
                         <BorderStyle>
@@ -418,7 +454,7 @@
                   <Height>9.5pt</Height>
                   <TableCells>
                     <TableCell>
-                      <ColSpan>6</ColSpan>
+                      <ColSpan>7</ColSpan>
                       <ReportItems>
                         <Textbox Name="Textbox11">
                           <Value>=Fields.cinema_name.Value</Value>
@@ -479,7 +515,7 @@
                           </Style>
                         </Textbox>
                       </ReportItems>
-                      <ColSpan>4</ColSpan>
+                      <ColSpan>5</ColSpan>
                     </TableCell>
                     <TableCell>
                       <ReportItems>
@@ -617,7 +653,7 @@
                           <CanGrow>true</CanGrow>
                         </Textbox>
                       </ReportItems>
-                      <ColSpan>5</ColSpan>
+                      <ColSpan>6</ColSpan>
                     </TableCell>
                   </TableCells>
                 </TableRow>
@@ -653,7 +689,7 @@
                           <Value>Sub-Total</Value>
                         </Textbox>
                       </ReportItems>
-                      <ColSpan>4</ColSpan>
+                      <ColSpan>5</ColSpan>
                     </TableCell>
                     <TableCell>
                       <ReportItems>
@@ -760,6 +796,29 @@
                   <ReportItems>
                     <Textbox Name="patron_name">
                       <Value>=Fields!PatronNameAndSurcharge.Value</Value>
+                      <CanGrow>true</CanGrow>
+                      <Style>
+                        <BorderStyle>
+                          <Default>None</Default>
+                          <Left>None</Left>
+                          <Right>None</Right>
+                          <Top>None</Top>
+                          <Bottom>None</Bottom>
+                        </BorderStyle>
+                        <PaddingLeft>2pt</PaddingLeft>
+                        <BorderColor />
+                        <BorderWidth />
+                        <TextAlign>Left</TextAlign>
+                        <VerticalAlign>Middle</VerticalAlign>
+                        <FontSize>9pt</FontSize>
+                      </Style>
+                    </Textbox>
+                  </ReportItems>
+                </TableCell>
+                <TableCell>
+                  <ReportItems>
+                    <Textbox Name="payment_mode">
+                      <Value>=Fields!payment_mode.Value</Value>
                       <CanGrow>true</CanGrow>
                       <Style>
                         <BorderStyle>
@@ -893,7 +952,7 @@
                       </Style>
                     </Textbox>
                   </ReportItems>
-                  <ColSpan>4</ColSpan>
+                  <ColSpan>5</ColSpan>
                 </TableCell>
                 <TableCell>
                   <ReportItems>
