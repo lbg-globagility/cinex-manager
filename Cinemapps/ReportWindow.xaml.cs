@@ -251,6 +251,7 @@ namespace Cinemapps
             RP28StartDate.SelectedDateChanged += new EventHandler<SelectionChangedEventArgs>(this.RP28StartDate_SelectedDateChanged);
             
             await InitRP28UserInterface();
+            await InitRP29UserInterface();
         }
 
         private void PrintRP02_Click(object sender, RoutedEventArgs e)
@@ -2616,6 +2617,69 @@ namespace Cinemapps
                             ListViewItem28.Visibility = Visibility.Collapsed;
                     }
                 }
+            }
+        }
+
+        private void InitRP29Report(frmReport frmreport)
+        {
+            frmreport.setDate = (DateTime)RP29StartDate.SelectedDate;
+            frmreport.setEndDate = (DateTime)RP29EndDate.SelectedDate;
+            frmreport.frmInit(main, main.m_clscom, "RP29", isShowSurcharge: RP29IsShowSurcharge.IsChecked ?? false);
+        }
+
+        private void PrintRP29_Click(object sender, RoutedEventArgs e)
+        {
+            if (!(RP29StartDate.SelectedDate.HasValue && RP29EndDate.SelectedDate.HasValue)) return;
+
+            try
+            {
+                using (frmReport frmreport = new frmReport())
+                {
+                    InitRP29Report(frmreport);
+                    frmreport.ShowDialog();
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message);
+            }
+        }
+
+        private void ExcelRP29_Click(object sender, RoutedEventArgs e)
+        {
+            if (!(RP29StartDate.SelectedDate.HasValue && RP29EndDate.SelectedDate.HasValue)) return;
+
+            try
+            {
+                using (frmReport frmreport = new frmReport())
+                {
+                    InitRP29Report(frmreport);
+                    frmreport.rdlViewer1.SourceRdl = frmreport.xmlfile;
+                    frmreport.rdlViewer1.Rebuild();
+
+                    string strtempdir = Path.Combine(Path.GetDirectoryName(System.Reflection.Assembly.GetExecutingAssembly().Location), "reports", "temp");
+                    Directory.CreateDirectory(strtempdir);
+                    string strfilenm = Path.Combine(strtempdir, "rp29." + DateTime.Now.TimeOfDay.ToString("hhmmss") + ".xlsx");
+                    frmreport.rdlViewer1.SaveAs(strfilenm, fyiReporting.RDL.OutputPresentationType.Excel);
+
+                    Process.Start(strfilenm);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message);
+            }
+        }
+
+        // hide RP29 when its `report` row is not yet seeded, the report query depends on it
+        private async Task InitRP29UserInterface()
+        {
+            using (var connection = new MySqlConnection(CommonUtility.ConnectionString))
+            using (var cmd = new MySqlCommand("SELECT COUNT(*) FROM report WHERE `code`='RP29';", connection))
+            {
+                await connection.OpenAsync();
+                var count = Convert.ToInt32(await cmd.ExecuteScalarAsync());
+                ListViewItem29.Visibility = count > 0 ? Visibility.Visible : Visibility.Collapsed;
             }
         }
     }

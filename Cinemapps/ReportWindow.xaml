@@ -803,6 +803,33 @@
                     </StackPanel>
                 </DockPanel>
             </ListViewItem>
+            <ListViewItem x:Name="ListViewItem29">
+                <DockPanel Margin="4">
+                    <Rectangle Width="20" Height="20" Margin="5"
+                        Fill="DarkBlue" DockPanel.Dock="Left">
+                        <Rectangle.OpacityMask>
+                            <VisualBrush Stretch="Fill"
+                         Visual="{StaticResource appbar_office_excel}" />
+                        </Rectangle.OpacityMask>
+                    </Rectangle>
+                    <Button Margin="6" x:Name="ExcelRP29" Height="20" DockPanel.Dock="Right" Width="40" HorizontalAlignment="Right" VerticalAlignment="Bottom" Click="ExcelRP29_Click" Content="Excel"/>
+                    <Button Margin="5" x:Name="PrintRP29" Height="20" DockPanel.Dock="Right" Width="40" HorizontalAlignment="Right" VerticalAlignment="Bottom" Click="PrintRP29_Click" Content="Print"/>
+
+                    <StackPanel>
+                        <TextBlock FontWeight="Bold"><Run Text="Cinema Sales Web Payment Per Movie Title (RP29)"/></TextBlock>
+                        <Label Width="Auto">
+                            <TextBlock TextWrapping="WrapWithOverflow"><Run Text="Displays Total Web Payment Ticket Sales per Cinema broken down by Patron per Movie run over Date Range"/></TextBlock>
+                        </Label>
+                        <StackPanel Orientation="Horizontal">
+                            <Label Content="Start Date"/>
+                            <DatePicker x:Name="RP29StartDate" SelectedDate="{x:Static sys:DateTime.Now}" />
+                            <Label Content="End Date"/>
+                            <DatePicker x:Name="RP29EndDate" SelectedDate="{x:Static sys:DateTime.Now}"/>
+                            <CheckBox x:Name="RP29IsShowSurcharge" Content="Is show surcharge?" Margin="8" />
+                        </StackPanel>
+                    </StackPanel>
+                </DockPanel>
+            </ListViewItem>
         </ListView>
     </DockPanel>
 </controls:MetroWindow>

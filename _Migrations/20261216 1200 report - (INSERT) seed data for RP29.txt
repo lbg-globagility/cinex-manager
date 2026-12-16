@@ -1,0 +1,3 @@
+SET @_id=(SELECT id FROM `report` WHERE `code`='RP29' LIMIT 1);
+
+INSERT INTO `report` (`id`, `code`, `name`, `description`) VALUES (@_id, 'RP29', 'Cinema Sales Web Payment Per Movie Title', 'Displays Total Web Payment Ticket Sales per Cinema broken down by Patron per Movie run over Date Range.') ON DUPLICATE KEY UPDATE `name`='Cinema Sales Web Payment Per Movie Title';

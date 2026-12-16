@@ -473,6 +473,9 @@
     <Content Include="reports\RP28.xml">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
+    <Content Include="reports\RP29.xml">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
     <Resource Include="reports\reports%28cemercenter%29\AUDIT.xml" />
     <Resource Include="reports\reports%28cemercenter%29\New Text Document.txt" />
     <Resource Include="reports\reports%28cemercenter%29\RP01.xml" />
