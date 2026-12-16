@@ -383,8 +383,8 @@ namespace Paradiso
                                    }).ToList();
                     }
 
-                    //web payment (WP) tickets can only be printed once
-                    if (so.isPromptNotFound && tickets.Count > 0)
+                    //tellers can only print web payment (WP) tickets once
+                    if (so.isPromptNotFound && tickets.Count > 0 && IsCurrentUserTeller(context))
                     {
                         var printedWebPaymentTicketIds = GetPrintedWebPaymentTicketIds(context, tickets.Select(t => t.ticketid));
                         if (printedWebPaymentTicketIds.Count > 0)
@@ -1218,7 +1218,7 @@ namespace Paradiso
             }
 
             var selectedORNumbers = TicketList.Tickets.Where(x => x.IsSelected).Select(x => x.ORNumber).ToList();
-            if (HasPrintedWebPaymentTicket(selectedORNumbers))
+            if (IsCurrentUserTeller() && HasPrintedWebPaymentTicket(selectedORNumbers))
             {
                 MessageWindow messageWindow = new MessageWindow();
                 messageWindow.MessageText.Text = TicketAlreadyPrintedMessage;
@@ -1824,6 +1824,26 @@ namespace Paradiso
 
         private const int WebPaymentMode = 10;
         private const string TicketAlreadyPrintedMessage = "Ticket already printed.";
+        private const string TellerUserLevel = "TELLER";
+
+        /// <summary>
+        /// Checks if the logged in user has a teller user level (tellers can't reprint printed WP tickets).
+        /// </summary>
+        private static bool IsCurrentUserTeller(azynemaEntities context)
+        {
+            int userId = ParadisoObjectManager.GetInstance().UserId;
+            var levelDesc = (from u in context.users
+                             join ul in context.user_level on u.user_level_id equals ul.id
+                             where u.id == userId
+                             select ul.level_desc).FirstOrDefault();
+            return levelDesc != null && levelDesc.Trim().ToUpper() == TellerUserLevel;
+        }
+
+        private static bool IsCurrentUserTeller()
+        {
+            using (var context = new azynemaEntities(CommonLibrary.CommonUtility.EntityConnectionString("ParadisoModel")))
+                return IsCurrentUserTeller(context);
+        }
 
         /// <summary>
         /// Returns the ids of web payment (payment mode 10) tickets that are already printed.
