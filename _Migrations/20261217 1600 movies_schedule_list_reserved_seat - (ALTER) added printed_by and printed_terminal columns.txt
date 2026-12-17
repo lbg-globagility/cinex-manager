@@ -1,0 +1,4 @@
+-- printed_by = users.id, printed_terminal = machine name (same value as ticket.terminal)
+ALTER TABLE `movies_schedule_list_reserved_seat`
+ADD COLUMN `printed_by` INT NULL AFTER `is_printed`,
+ADD COLUMN `printed_terminal` VARCHAR(100) NULL AFTER `printed_by`;

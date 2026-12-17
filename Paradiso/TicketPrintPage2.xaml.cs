@@ -383,13 +383,13 @@ namespace Paradiso
                                    }).ToList();
                     }
 
-                    //tellers can only print web payment (WP) tickets once
+                    //tellers can only print web payment (WP) tickets once (1 reserved seat = 1 ticket)
                     if (so.isPromptNotFound && tickets.Count > 0 && IsCurrentUserTeller(context))
                     {
-                        var printedWebPaymentTicketIds = GetPrintedWebPaymentTicketIds(context, tickets.Select(t => t.ticketid));
-                        if (printedWebPaymentTicketIds.Count > 0)
+                        var printedWebPaymentSeatIds = GetPrintedWebPaymentSeatIds(context, tickets.Select(t => t.id));
+                        if (printedWebPaymentSeatIds.Count > 0)
                         {
-                            tickets = tickets.Where(t => !printedWebPaymentTicketIds.Contains(t.ticketid)).ToList();
+                            tickets = tickets.Where(t => !printedWebPaymentSeatIds.Contains(t.id)).ToList();
                             if (tickets.Count == 0)
                             {
                                 e.Result = TicketAlreadyPrintedMessage;
@@ -1218,7 +1218,7 @@ namespace Paradiso
             }
 
             var selectedORNumbers = TicketList.Tickets.Where(x => x.IsSelected).Select(x => x.ORNumber).ToList();
-            if (IsCurrentUserTeller() && HasPrintedWebPaymentTicket(selectedORNumbers))
+            if (IsCurrentUserTeller() && HasPrintedWebPaymentSeat(selectedORNumbers))
             {
                 MessageWindow messageWindow = new MessageWindow();
                 messageWindow.MessageText.Text = TicketAlreadyPrintedMessage;
@@ -1312,7 +1312,7 @@ namespace Paradiso
                 finally
                 {
                     //flag whatever got printed, even if a later ticket failed
-                    MarkTicketsAsPrinted(printedORNumbers);
+                    MarkSeatsAsPrinted(printedORNumbers);
                 }
 
                 this.Search(ORNumberInput.Text.Trim(), false, "Successfully printed ticket(s).");
@@ -1846,26 +1846,28 @@ namespace Paradiso
         }
 
         /// <summary>
-        /// Returns the ids of web payment (payment mode 10) tickets that are already printed.
+        /// Returns the ids of web payment (payment mode 10) reserved seats that are already printed.
         /// </summary>
-        private static HashSet<int> GetPrintedWebPaymentTicketIds(azynemaEntities context, IEnumerable<int> ticketIds)
+        private static HashSet<int> GetPrintedWebPaymentSeatIds(azynemaEntities context, IEnumerable<int> seatIds)
         {
-            var ids = ticketIds.Distinct().ToList();
+            var ids = seatIds.Distinct().ToList();
             if (ids.Count == 0)
                 return new HashSet<int>();
 
             string sql = string.Format(
-                "SELECT t.id FROM `ticket` t INNER JOIN `session` s ON s.session_id = t.session_id " +
-                "WHERE t.is_printed = 1 AND s.payment_mode = {0} AND t.id IN ({1})",
+                "SELECT mslrs.id FROM `movies_schedule_list_reserved_seat` mslrs " +
+                "INNER JOIN `ticket` t ON t.id = mslrs.ticket_id " +
+                "INNER JOIN `session` s ON s.session_id = t.session_id " +
+                "WHERE mslrs.is_printed = 1 AND s.payment_mode = {0} AND mslrs.id IN ({1})",
                 WebPaymentMode, string.Join(",", ids));
 
             return new HashSet<int>(context.ExecuteStoreQuery<int>(sql).ToList());
         }
 
         /// <summary>
-        /// Checks if any of the given OR numbers belongs to a web payment ticket that is already printed.
+        /// Checks if any of the given OR numbers belongs to a web payment reserved seat that is already printed.
         /// </summary>
-        private bool HasPrintedWebPaymentTicket(IEnumerable<string> orNumbers)
+        private bool HasPrintedWebPaymentSeat(IEnumerable<string> orNumbers)
         {
             var ors = orNumbers.Where(o => !string.IsNullOrEmpty(o)).Distinct().ToList();
             if (ors.Count == 0)
@@ -1873,17 +1875,17 @@ namespace Paradiso
 
             using (var context = new azynemaEntities(CommonLibrary.CommonUtility.EntityConnectionString("ParadisoModel")))
             {
-                var ticketIds = (from mslrs in context.movies_schedule_list_reserved_seat
-                                 where ors.Contains(mslrs.or_number)
-                                 select mslrs.ticket_id).ToList();
-                return GetPrintedWebPaymentTicketIds(context, ticketIds).Count > 0;
+                var seatIds = (from mslrs in context.movies_schedule_list_reserved_seat
+                               where ors.Contains(mslrs.or_number)
+                               select mslrs.id).ToList();
+                return GetPrintedWebPaymentSeatIds(context, seatIds).Count > 0;
             }
         }
 
         /// <summary>
-        /// Flags the tickets of the given OR numbers as printed.
+        /// Flags the reserved seats of the given OR numbers as printed, with the current user and machine name.
         /// </summary>
-        private void MarkTicketsAsPrinted(IEnumerable<string> orNumbers)
+        private void MarkSeatsAsPrinted(IEnumerable<string> orNumbers)
         {
             var ors = orNumbers.Where(o => !string.IsNullOrEmpty(o)).Distinct().ToList();
             if (ors.Count == 0)
@@ -1891,14 +1893,17 @@ namespace Paradiso
 
             using (var context = new azynemaEntities(CommonLibrary.CommonUtility.EntityConnectionString("ParadisoModel")))
             {
-                var ticketIds = (from mslrs in context.movies_schedule_list_reserved_seat
-                                 where ors.Contains(mslrs.or_number)
-                                 select mslrs.ticket_id).Distinct().ToList();
-                if (ticketIds.Count == 0)
+                var seatIds = (from mslrs in context.movies_schedule_list_reserved_seat
+                               where ors.Contains(mslrs.or_number)
+                               select mslrs.id).Distinct().ToList();
+                if (seatIds.Count == 0)
                     return;
 
-                context.ExecuteStoreCommand(string.Format(
-                    "UPDATE `ticket` SET is_printed = 1 WHERE id IN ({0})", string.Join(",", ticketIds)));
+                //who printed it last and on which machine; every reprint is also logged in a_trail
+                context.ExecuteStoreCommand(
+                    "UPDATE `movies_schedule_list_reserved_seat` SET is_printed = 1, printed_by = {0}, printed_terminal = {1} " +
+                    "WHERE id IN (" + string.Join(",", seatIds) + ")",
+                    ParadisoObjectManager.GetInstance().UserId, Environment.MachineName);
             }
         }
 

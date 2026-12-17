@@ -1,0 +1,8 @@
+ALTER TABLE `movies_schedule_list_reserved_seat`
+ADD COLUMN `is_printed` TINYINT(1) NOT NULL DEFAULT 0;
+
+-- carry over tickets that were already flagged as printed
+UPDATE `movies_schedule_list_reserved_seat` mslrs
+INNER JOIN `ticket` t ON t.id = mslrs.ticket_id
+SET mslrs.is_printed = 1
+WHERE t.is_printed = 1;
