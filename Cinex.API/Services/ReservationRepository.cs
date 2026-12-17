@@ -34,6 +34,10 @@ namespace Cinex.API.Services
         public async Task<bool> CreateReservation(BuyTicketModel model)
         {
             bool isSuccess = false;
+            if (model.SeatIds == null || model.SeatIds.Count == 0)
+            {
+                return false;
+            }
             var isAvailable = await this.CheckIfTheSeatIsAvailable(model.MovieScheduleListID, model.SeatIds);
             if (!isAvailable)
             {
@@ -42,6 +46,11 @@ namespace Cinex.API.Services
             var latestRsveseat = _context.Set<MovieScheduleListReserveSeat>().OrderByDescending(x => x.Id).FirstOrDefault();
             var latestOR = latestRsveseat.ORNumber;
             long.TryParse(latestOR, out long orCounter);
+
+            // UnitPrice and Surcharge are totals for the whole purchase, so split them across the seats
+            var seatPrices = SplitAmount(model.UnitPrice, model.SeatIds.Count);
+            var seatSurcharges = SplitAmount(model.Surcharge, model.SeatIds.Count);
+
             var ticket = new Ticket
             {
                 UserId = model.CinexUserID,
@@ -52,7 +61,7 @@ namespace Cinex.API.Services
                 MovieScheduleListId = model.MovieScheduleListID,
 
                 // Use a multi-line statement block inside Select to safely increment the number
-                MovieScheduleListReserveSeats = model.SeatIds.Select(seatId =>
+                MovieScheduleListReserveSeats = model.SeatIds.Select((seatId, index) =>
                 {
                     orCounter++; // Move to the next sequence number
 
@@ -61,14 +70,14 @@ namespace Cinex.API.Services
                         MovieScheduleListId = model.MovieScheduleListID,
                         CinemaSeatId = seatId,
                         PatronId = model.PatronID,
-                        Price = model.UnitPrice,
-                        SurchargePrice = model.Surcharge,
+                        Price = seatPrices[index],
+                        SurchargePrice = seatSurcharges[index],
                         OrdinancePrice = 0,
                         Status = 1,
                         AmusementTaxAmount = 0,
                         CulturalTaxAmount = 0,
                         VatAmount = 0,
-                        BasePrice= model.UnitPrice,
+                        BasePrice = seatPrices[index],
                         ORNumber = orCounter.ToString("D9") // Generates padded string (e.g., "000265998")
                     };
                 }).ToList()
@@ -77,6 +86,16 @@ namespace Cinex.API.Services
             _context.Set<Ticket>().Add(ticket);
             var affected = await _context.SaveChangesAsync();
             return true;
+        }
+
+        // Splits a total into per-seat amounts rounded to centavos; the last seat takes any
+        // rounding difference so the seats always add up to the total.
+        private static decimal[] SplitAmount(decimal total, int count)
+        {
+            var share = Math.Round(total / count, 2);
+            var amounts = Enumerable.Repeat(share, count).ToArray();
+            amounts[count - 1] = total - share * (count - 1);
+            return amounts;
         }
     }
 }
