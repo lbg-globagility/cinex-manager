@@ -41,7 +41,7 @@ namespace Cinex.Core.Entities
         public bool IsHandicapped { get; set; }
 
         [Column("group_name")]
-        public string GroupNamme { get; set; }
+        public string GroupName { get; set; }
 
         [Column("section_name")]
         public string SectionName { get; set; }

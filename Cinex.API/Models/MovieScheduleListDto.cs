@@ -5,7 +5,7 @@
         public MovieScheduleDto MovieSchedule { get; set; }
         public DateTime StartTime { get; set; }
         public DateTime EndTime { get; set; }
-
+        public List<MovieScheduleListPatronDto> MovieScheduleListPatrons { get; set; }
         public MovieScheduleListPatronDto DefaultPatron { get; set; }
         public class MovieScheduleDto
         {

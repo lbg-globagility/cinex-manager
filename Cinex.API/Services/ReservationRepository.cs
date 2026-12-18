@@ -34,11 +34,12 @@ namespace Cinex.API.Services
         public async Task<bool> CreateReservation(BuyTicketModel model)
         {
             bool isSuccess = false;
-            if (model.SeatIds == null || model.SeatIds.Count == 0)
+            if (model.Seats == null || model.Seats.Count == 0)
             {
                 return false;
             }
-            var isAvailable = await this.CheckIfTheSeatIsAvailable(model.MovieScheduleListID, model.SeatIds);
+            var seatIds = model.Seats.Select(x => x.SeatId).ToList();
+            var isAvailable = await this.CheckIfTheSeatIsAvailable(model.MovieScheduleListID, seatIds);
             if (!isAvailable)
             {
                 return false;
@@ -47,9 +48,8 @@ namespace Cinex.API.Services
             var latestOR = latestRsveseat.ORNumber;
             long.TryParse(latestOR, out long orCounter);
 
-            // UnitPrice and Surcharge are totals for the whole purchase, so split them across the seats
-            var seatPrices = SplitAmount(model.UnitPrice, model.SeatIds.Count);
-            var seatSurcharges = SplitAmount(model.Surcharge, model.SeatIds.Count);
+           
+            var seatSurcharges = SplitAmount(model.Surcharge, model.Seats.Count);
 
             var ticket = new Ticket
             {
@@ -61,23 +61,23 @@ namespace Cinex.API.Services
                 MovieScheduleListId = model.MovieScheduleListID,
 
                 // Use a multi-line statement block inside Select to safely increment the number
-                MovieScheduleListReserveSeats = model.SeatIds.Select((seatId, index) =>
+                MovieScheduleListReserveSeats = model.Seats.Select((seat, index) =>
                 {
                     orCounter++; // Move to the next sequence number
 
                     return new MovieScheduleListReserveSeat
                     {
                         MovieScheduleListId = model.MovieScheduleListID,
-                        CinemaSeatId = seatId,
-                        PatronId = model.PatronID,
-                        Price = seatPrices[index],
+                        CinemaSeatId = seat.SeatId,
+                        PatronId = seat.PatronId,
+                        Price = seat.Price,
                         SurchargePrice = seatSurcharges[index],
                         OrdinancePrice = 0,
                         Status = 1,
                         AmusementTaxAmount = 0,
                         CulturalTaxAmount = 0,
                         VatAmount = 0,
-                        BasePrice = seatPrices[index],
+                        BasePrice = seat.Price,
                         ORNumber = orCounter.ToString("D9") // Generates padded string (e.g., "000265998")
                     };
                 }).ToList()

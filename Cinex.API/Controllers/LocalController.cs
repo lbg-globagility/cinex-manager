@@ -1,4 +1,5 @@
 using AutoMapper;
+using AutoMapper.QueryableExtensions;
 using Cinex.API.Models;
 using Cinex.API.Services.Interfaces;
 using Cinex.Core.Entities;
@@ -94,11 +95,6 @@ namespace Cinex.API.Controllers
             return _mapper.Map<MovieScheduleListDto>(scheduleList);
         }
 
-
-       
-
-
-
         [HttpGet("patrons")]
         public async Task<ActionResult<List<Patron>>> GetPatrons()
         {
@@ -113,6 +109,24 @@ namespace Cinex.API.Controllers
         {
             var available = await _reservationRepository.CheckIfTheSeatIsAvailable(model.MovieScheduleListID,model.CinemaSeatIDs);
             return available;
+        }
+        [HttpGet("cinemas")]
+        public async Task<ActionResult<List<Cinema>>> GetCinemas()
+        {
+            var patrons = await _context.Set<Cinema>()
+                .AsNoTracking()
+                .ToListAsync();
+
+            return Ok(patrons);
+        }
+        [HttpGet("cinemas/{cinemaId}/patrons")]
+        public async Task<ActionResult<List<CinemaPatronDto>>> GetCinemaPatrons(int cinemaId)
+        {
+            var q = await _context.Set<CinemaPatron>()
+    .Where(x => x.CinemaId == cinemaId)
+    .ProjectTo<CinemaPatronDto>(_mapper.ConfigurationProvider)
+    .ToListAsync();
+            return Ok(q);
         }
     }
 }
