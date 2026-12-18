@@ -23,6 +23,7 @@ namespace Cinex.API.AutomapperProfile
             CreateMap<CinemaSeat, MovieScheduleListDto.MovieScheduleDto.CinemaDto.CinemaSeatDto>();
             CreateMap<CinemaPatron, CinemaPatronDto>();
             CreateMap<Patron, CinemaPatronDto.PatronDto>();
+            CreateMap<Cinema, MovieScheduleDto.CinemaDto>();
         }
     }
 }

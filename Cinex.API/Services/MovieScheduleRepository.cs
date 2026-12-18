@@ -25,7 +25,7 @@ namespace Cinex.API.Services
             // EF Core 3.1 has no filtered Include (that arrived in 5.0), so the screenings are
             // filtered through a projection and left to navigation fixup to attach to the parent.
             // This relies on change tracking - do not add AsNoTracking here.
-            var rows = await _context.Set<MovieSchedule>()
+            var rows = await _context.Set<MovieSchedule>().Include(x=>x.Cinema)
                 .Where(x => x.MovieId == movieId && x.Date >= fromDate)
                 .OrderBy(x => x.Date)
                 .Select(x => new

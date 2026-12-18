@@ -11,6 +11,12 @@ namespace Cinex.API.Models
         public int CinemaId { get; set; }
         public int MovieId { get; set; }
         public DateTime Date { get; set; }
+
+        public CinemaDto Cinema { get; set; }
+        public class CinemaDto
+        {
+            public string Name { get; set; }
+        }
         public class MovieScheduleListDto
         {
             public int Id { get; set; }
